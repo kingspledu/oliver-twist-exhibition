@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f1f0ec" />
+  <title>올리버 트위스트 회고전, 활자의 부피 | 찰스 디킨스</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f1f0ec'/%3E%3Crect x='11' y='3' width='10' height='26' fill='%23ffc800'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+</head>
+<body>
+  <canvas id="c" aria-label="올리버 트위스트 3D 회고전 전시장"></canvas>
+
+  <!-- Landing Overlay -->
+  <section id="intro" aria-label="전시 입장 안내">
+    <div class="intro-card">
+      <div class="intro-eyebrow">1838 · LONDON · INTERACTIVE 3D EXHIBITION</div>
+      <h1>올리버 트위스트 회고전</h1>
+      <p class="intro-sub">활자의 부피, 찰스 디킨스</p>
+      <p class="intro-lead">
+        1838년 런던의 53개 장, 160,579개의 단어를 평면의 책장이 아니라<br />
+        직접 걸어 다닐 수 있는 열두 개의 방으로 옮겼습니다.<br />
+        한 장의 분량은 천장에 매달린 종이의 길이가 되고,<br />
+        구빈원의 굶주림은 빈 의자의 열로 남습니다.
+      </p>
+      <div class="intro-stats">
+        <span><strong>53</strong> 장</span>
+        <span><strong>160,579</strong> 단어</span>
+        <span><strong>20</strong> 인물</span>
+        <span><strong>12</strong> 공간</span>
+      </div>
+      <div class="intro-actions">
+        <button id="enter3d" class="btn-primary" disabled>전시장 불러오는 중…</button>
+        <button id="enterBook" class="btn-secondary">글로만 보기</button>
+      </div>
+      <p class="intro-hint">
+        바닥을 누르거나 WASD로 걷고, 화면을 끌어 둘러봅니다. 방향키 좌우로 시점을 돌리고 Shift로 빠르게 걷습니다.<br />
+        노란 점을 누르면 기록이 열리고, 고개를 끝까지 들면 별이 보입니다. 불을 끄면 손전등을 들고 밤의 전시장을 걷습니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- Top Navigation HUD -->
+  <header id="top" class="hud hidden" aria-label="전시장 상단 메뉴">
+    <button id="home" class="hud-brand" title="처음 화면으로">올리버 트위스트 회고전</button>
+    <nav class="hud-nav" aria-label="전시 도구">
+      <button id="bSky" class="hud-btn">하늘 보기</button>
+      <button id="bTour" class="hud-btn">안내 관람</button>
+      <button id="bBook" class="hud-btn">전체 기록</button>
+      <button id="bSound" class="hud-btn">소리 꺼짐</button>
+    </nav>
+  </header>
+
+  <!-- Center Room Caption Pill -->
+  <div id="cap" class="hidden" role="status" aria-live="polite">로비</div>
+
+  <!-- Sky Overlay Info -->
+  <div id="skyBanner" class="hidden">
+    <span>1838년 12월 31일 자정 · 런던의 겨울 밤하늘</span>
+    <button id="bSkyClose" class="hud-btn dark">전시장으로 돌아가기</button>
+  </div>
+
+  <!-- Guided Tour Bar -->
+  <div id="tourbar" class="hidden" role="region" aria-label="안내 관람">
+    <div class="tour-meta">
+      <span id="tourStep">1 / 12</span>
+      <strong id="tourTitle">로비</strong>
+    </div>
+    <p id="tourText"></p>
+    <div class="tour-controls">
+      <button id="tourStop" class="hud-btn">멈추기</button>
+      <button id="tourNext" class="hud-btn accent">다음 방</button>
+    </div>
+  </div>
+
+  <!-- Bottom-left Interactive SVG Minimap & Room Docent Button -->
+  <aside id="mapWrap" class="hidden" aria-label="전시장 지도">
+    <div id="mapBox">
+      <svg id="minimap" viewBox="0 0 220 220" role="img" aria-label="전시장 평면도"></svg>
+    </div>
+    <button id="about" class="about-btn">로비 설명 보기</button>
+  </aside>
+
+  <!-- Bottom-right Night / Flashlight Toggle -->
+  <button id="bNight" class="night-btn hidden">불 끄기</button>
+
+  <!-- Hover / Interaction Prompt -->
+  <div id="hint" class="hidden"></div>
+
+  <!-- Right-side Room Curatorial Drawer -->
+  <aside id="drawer" class="drawer hidden" aria-label="방 설명">
+    <div class="drawer-head">
+      <div>
+        <div id="drawerSub" class="drawer-sub"></div>
+        <h2 id="drawerTitle"></h2>
+      </div>
+      <button id="drawerClose" class="icon-close" aria-label="닫기">✕</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <!-- Full Text Archive Modal (전체 기록 / 글로만 보기) -->
+  <div id="bookModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="전체 기록 아카이브">
+    <div class="modal-sheet large">
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">TEXT ARCHIVE · 1838 OLIVER TWIST</div>
+          <h2>전체 기록</h2>
+        </div>
+        <button id="bookClose" class="icon-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="book-toolbar">
+        <input id="bookSearch" type="search" placeholder="장, 인물, 시, 에세이, 소장품 검색…" aria-label="기록 검색" />
+        <div class="book-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="room" role="tab">방별</button>
+          <button class="tab-btn" data-tab="chapter" role="tab">장별 (53장)</button>
+          <button class="tab-btn" data-tab="collected" role="tab">가져온 종이 (<span id="collectedCount">0</span>)</button>
+        </div>
+      </div>
+      <div id="bookList" class="book-list"></div>
+    </div>
+  </div>
+
+  <!-- Detail Modal (Exhibits, Essays, Poems, Characters, Videos) -->
+  <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="작품 상세">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <div id="detailEyebrow" class="modal-eyebrow"></div>
+          <h2 id="detailTitle"></h2>
+        </div>
+        <button id="detailClose" class="icon-close" aria-label="닫기">✕</button>
+      </div>
+      <div id="detailBody" class="detail-body"></div>
+      <div class="detail-foot">
+        <span id="detailSource" class="detail-source"></span>
+        <div class="detail-actions">
+          <button id="detailCollect" class="hud-btn accent hidden">종이 가져가기</button>
+          <button id="detailNext" class="hud-btn hidden">다음 기록 보기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Future Room: 1-Line Intention Modal -->
+  <div id="wishModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="나의 한 문장">
+    <div class="modal-sheet compact">
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">무제 · 다음 장</div>
+          <h2>당신이 "더 주세요"라고 외치고 싶은 것</h2>
+        </div>
+        <button id="wishClose" class="icon-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="detail-body">
+        <p class="muted">이 방의 노란 기둥에 남기는 한 줄의 다짐은 이 기기에만 조용히 저장됩니다.</p>
+        <input id="wishInput" type="text" maxlength="80" placeholder="예: 조금 더 다정한 시선, 멈추지 않는 호기심" />
+        <div class="modal-btn-row">
+          <button id="wishSave" class="btn-primary">이 방에 남기기</button>
+          <button id="wishClear" class="btn-secondary">비우기</button>
+        </div>
+        <div id="wishSaved" class="saved-preview hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Future Room: Word-to-Sound Modal -->
+  <div id="wordModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="단어가 내는 소리">
+    <div class="modal-sheet compact">
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">GENERATIVE AUDIO · WEB AUDIO API</div>
+          <h2>단어가 내는 소리</h2>
+        </div>
+        <button id="wordClose" class="icon-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="detail-body">
+        <p class="muted">한글의 초성·중성·종성(또는 영문 알파벳)이 음정·화음·저음으로 번역됩니다. 당신의 단어를 입력해 보세요.</p>
+        <input id="wordInput" type="text" maxlength="32" value="더 주세요" placeholder="나의 단어를 입력하세요" />
+        <div id="wordNotes" class="note-pills"></div>
+        <div class="modal-btn-row">
+          <button id="wordPlay" class="btn-primary">소리 듣기</button>
+          <button id="wordHang" class="btn-secondary">이 방에 걸기</button>
+          <button id="wordCopy" class="btn-secondary">링크 복사하기</button>
+        </div>
+        <p id="wordToast" class="toast hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
