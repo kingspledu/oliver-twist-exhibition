@@ -1051,7 +1051,7 @@ export function buildExhibition(scene, camera) {
   hallFill2.position.set(0, 4.8, -10);
   scene.add(hallFill2);
 
-  const flashlight = new THREE.SpotLight(0xfff4d6, 0, 28, Math.PI / 4.2, 0.55, 1.15);
+  const flashlight = new THREE.SpotLight(0xfff4d6, 0, 34, Math.PI / 3.1, 0.6, 1.05);
   flashlight.position.set(0, 0, 0);
   const flashTarget = new THREE.Object3D();
   flashTarget.position.set(0, 0, -5);
@@ -1069,11 +1069,11 @@ export function buildExhibition(scene, camera) {
       scene.background = new THREE.Color(night ? 0x070910 : 0xf1f0ec);
       scene.fog = new THREE.Fog(night ? 0x070910 : 0xf1f0ec, 16, 66);
     }
-    hemiLight.intensity = night ? 0.14 : 1.75;
-    dirLight.intensity = night ? 0.04 : 0.95;
-    hallFill1.intensity = night ? 0.02 : 0.65;
-    hallFill2.intensity = night ? 0.02 : 0.65;
-    flashlight.intensity = night ? 4.8 : 0;
+    hemiLight.intensity = night ? 0.34 : 1.75;
+    dirLight.intensity = night ? 0.1 : 0.95;
+    hallFill1.intensity = night ? 0.12 : 0.65;
+    hallFill2.intensity = night ? 0.12 : 0.65;
+    flashlight.intensity = night ? 6.8 : 0;
     sunbeamFloorMat.opacity = night ? 0.02 : 0.34;
     sunbeamWallMat.opacity = night ? 0.02 : 0.42;
     ceilingLightMat.opacity = night ? 0.06 : 0.98;
