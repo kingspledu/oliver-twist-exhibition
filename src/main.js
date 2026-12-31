@@ -375,12 +375,50 @@ function setNightState(night) {
 // Default: atmospheric night/flashlight mode ON
 setNightState(true);
 
+const mapToggleBtn = document.getElementById('mapToggleBtn');
+const tourCollapseBtn = document.getElementById('tourCollapseBtn');
+const isMobileViewport = () => window.matchMedia('(max-width: 768px)').matches;
+
+function setMapCollapsed(collapsed) {
+  mapWrapEl.classList.toggle('collapsed', collapsed);
+  if (mapToggleBtn) {
+    mapToggleBtn.textContent = collapsed ? '지도 펼치기' : '지도 접기';
+    mapToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+}
+
+function setTourCollapsed(collapsed) {
+  tourbarEl.classList.toggle('collapsed', collapsed);
+  if (tourCollapseBtn) {
+    tourCollapseBtn.textContent = collapsed ? '안내문 펼치기' : '접기';
+    tourCollapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+}
+
+if (mapToggleBtn) {
+  mapToggleBtn.addEventListener('click', () => setMapCollapsed(!mapWrapEl.classList.contains('collapsed')));
+}
+if (tourCollapseBtn) {
+  tourCollapseBtn.addEventListener('click', () => setTourCollapsed(!tourbarEl.classList.contains('collapsed')));
+}
+
 function enterExhibition() {
   inExhibition = true;
   introEl.classList.add('hidden');
   topEl.classList.remove('hidden');
   mapWrapEl.classList.remove('hidden');
   bNightBtn.classList.remove('hidden');
+
+  if (isMobileViewport()) {
+    setMapCollapsed(true);
+    setTourCollapsed(true);
+    const docEl = document.documentElement;
+    const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+    if (reqFs) {
+      try { Promise.resolve(reqFs.call(docEl)).catch(() => {}); } catch {}
+    }
+  }
+
   updateRoomUI(currentRoom);
 
   // Default ON: ambient melody + slow guided walking tour with Gemini TTS narration
