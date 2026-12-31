@@ -499,7 +499,10 @@ function startTour() {
   if (isSkyLocked) toggleSkyMode(false);
   glideActive = false;
   velocity.set(0, 0, 0);
+  const activeCard = document.querySelector('.guide-card.active');
+  if (activeCard?.dataset.guide) selectedGuide = activeCard.dataset.guide;
   tour.guide = selectedGuide;
+  syncGuideUI();
   bTourBtn.classList.add('active');
   tourbarEl.classList.remove('hidden');
   tour.start(camera.position, currentRoom.id);
