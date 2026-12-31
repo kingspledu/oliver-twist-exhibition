@@ -1,40 +1,55 @@
 import * as THREE from 'three';
 
-// Adjacency graph of the 12 rooms with exact doorway centers so the tour ALWAYS walks through real doors
-const ROOM_GRAPH = {
-  lobby: [{ to: 'hall', door: [0, 20] }],
-  hall: [
-    { to: 'lobby', door: [0, 20] },
-    { to: 'chairs', door: [-5, 13] },
-    { to: 'stacks', door: [5, 13] },
-    { to: 'crowd', door: [-5, 2] },
-    { to: 'tunnel', door: [5, 2] },
-    { to: 'songs', door: [-5, -10] },
-    { to: 'lamps', door: [5, -10] },
-    { to: 'next', door: [0, -20] },
-  ],
-  chairs: [{ to: 'hall', door: [-5, 13] }],
-  stacks: [
-    { to: 'hall', door: [5, 13] },
-    { to: 'ocean', door: [19, 13] },
-  ],
-  ocean: [{ to: 'stacks', door: [19, 13] }],
-  crowd: [
-    { to: 'hall', door: [-5, 2] },
-    { to: 'works', door: [-19, 2] },
-  ],
-  works: [{ to: 'crowd', door: [-19, 2] }],
-  tunnel: [{ to: 'hall', door: [5, 2] }],
-  songs: [{ to: 'hall', door: [-5, -10] }],
-  lamps: [
-    { to: 'hall', door: [5, -10] },
-    { to: 'journal', door: [19, -10] },
-  ],
-  journal: [{ to: 'lamps', door: [19, -10] }],
-  next: [{ to: 'hall', door: [0, -20] }],
+const ROOM_SPOTS = {
+  lobby:   { pos: [0, 25.4],     look: [0, 20.0] },
+  hall:    { pos: [0, 15.8],     look: [0, -10.0] },
+  chairs:  { pos: [-6.7, 13.0],  look: [-16.4, 13.0] },
+  crowd:   { pos: [-6.6, 0.4],   look: [-13.5, 2.2] },
+  works:   { pos: [-19.9, 2.0],  look: [-25.5, 2.0] },
+  songs:   { pos: [-8.6, -10.0], look: [-15.0, -10.0] },
+  stacks:  { pos: [7.2, 13.0],   look: [14.0, 13.0] },
+  ocean:   { pos: [21.4, 13.0],  look: [28.6, 13.0] },
+  tunnel:  { pos: [8.8, 2.0],    look: [18.6, 2.0] },
+  lamps:   { pos: [7.2, -10.0],  look: [14.5, -10.0] },
+  journal: { pos: [22.0, -10.0], look: [28.6, -10.0] },
+  next:    { pos: [0, -21.8],    look: [0, -27.6] },
 };
 
-// Natural museum walking order that minimizes backtracking
+const ROOM_GRAPH = {
+  lobby: [{ to: 'hall', pts: [[0, 20.0], [0, 16.5]] }],
+  hall: [
+    { to: 'lobby',  pts: [[0, 18.0], [0, 20.0], [0, 23.0]] },
+    { to: 'chairs', pts: [[0, 13.0], [-5.0, 13.0]] },
+    { to: 'stacks', pts: [[0, 13.0], [5.0, 13.0]] },
+    { to: 'crowd',  pts: [[0, 2.0], [-5.0, 2.0], [-6.6, 0.4]] },
+    { to: 'tunnel', pts: [[0, 2.0], [5.0, 2.0]] },
+    { to: 'songs',  pts: [[0, -10.0], [-5.0, -10.0]] },
+    { to: 'lamps',  pts: [[0, -10.0], [5.0, -10.0]] },
+    { to: 'next',   pts: [[0, -18.0], [0, -20.0]] },
+  ],
+  chairs: [{ to: 'hall', pts: [[-5.0, 13.0], [0, 13.0]] }],
+  stacks: [
+    { to: 'hall',  pts: [[5.0, 13.0], [0, 13.0]] },
+    { to: 'ocean', pts: [[13.0, 13.0], [19.0, 13.0]] },
+  ],
+  ocean: [{ to: 'stacks', pts: [[19.0, 13.0], [13.0, 13.0]] }],
+  crowd: [
+    { to: 'hall',  pts: [[-6.6, 0.4], [-5.0, 2.0], [0, 2.0]] },
+    { to: 'works', pts: [[-6.6, 0.4], [-17.8, 0.4], [-19.0, 2.0]] },
+  ],
+  works: [
+    { to: 'crowd', pts: [[-19.0, 2.0], [-17.8, 0.4], [-6.6, 0.4]] },
+  ],
+  tunnel: [{ to: 'hall', pts: [[5.0, 2.0], [0, 2.0]] }],
+  songs:  [{ to: 'hall', pts: [[-5.0, -10.0], [0, -10.0]] }],
+  lamps: [
+    { to: 'hall',    pts: [[5.0, -10.0], [0, -10.0]] },
+    { to: 'journal', pts: [[13.0, -10.0], [19.0, -10.0]] },
+  ],
+  journal: [{ to: 'lamps', pts: [[19.0, -10.0], [13.0, -10.0]] }],
+  next:    [{ to: 'hall',  pts: [[0, -20.0], [0, -16.0]] }],
+};
+
 export const TOUR_ORDER = [
   'lobby',
   'hall',
@@ -123,36 +138,28 @@ export class SlowTourController {
     this.stepIdx = idx % TOUR_ORDER.length;
     const targetRoomId = TOUR_ORDER[this.stepIdx];
     const targetRoom = this.roomMap.get(targetRoomId);
-    if (!targetRoom) return;
+    const spot = ROOM_SPOTS[targetRoomId];
+    if (!targetRoom || !spot) return;
 
-    // Build smooth doorway-following waypoints from current position to target room
     const edges = findRoomPath(currentRoomId || 'lobby', targetRoomId);
     const pts = [];
     for (const e of edges) {
-      // Approach door cleanly from corridor spine when traversing hall
-      if (e.to === 'hall' || currentRoomId === 'hall') {
-        pts.push(new THREE.Vector3(e.door[0], 1.65, e.door[1]));
-        if (e.to === 'hall') {
-          pts.push(new THREE.Vector3(0, 1.65, e.door[1]));
-        }
-      } else {
-        pts.push(new THREE.Vector3(e.door[0], 1.65, e.door[1]));
+      for (const [wx, wz] of e.pts) {
+        pts.push(new THREE.Vector3(wx, 1.65, wz));
       }
     }
-    // Add final viewing spot inside target room
-    pts.push(new THREE.Vector3(targetRoom.spawn[0], 1.65, targetRoom.spawn[2]));
+    pts.push(new THREE.Vector3(spot.pos[0], 1.65, spot.pos[1]));
 
-    // Deduplicate waypoints that are too close together
     this.waypoints = [];
     let prev = currentPos.clone();
     for (const p of pts) {
-      if (prev.distanceTo(p) > 0.65) {
+      if (prev.distanceTo(p) > 0.55) {
         this.waypoints.push(p);
         prev = p;
       }
     }
     if (this.waypoints.length === 0) {
-      this.waypoints.push(new THREE.Vector3(targetRoom.spawn[0], 1.65, targetRoom.spawn[2]));
+      this.waypoints.push(new THREE.Vector3(spot.pos[0], 1.65, spot.pos[1]));
     }
 
     this.currentWpIdx = 0;
@@ -160,15 +167,14 @@ export class SlowTourController {
     this.narrationStarted = false;
     this.dwellTime = 0;
 
-    const dx = targetRoom.lookAt[0] - targetRoom.spawn[0];
-    const dz = targetRoom.lookAt[2] - targetRoom.spawn[2];
+    const dx = spot.look[0] - spot.pos[0];
+    const dz = spot.look[1] - spot.pos[1];
     this.targetLookYaw = Math.atan2(-dx, -dz);
 
     if (this.onStepUI) {
       this.onStepUI(this.stepIdx, TOUR_ORDER.length, targetRoom);
     }
 
-    // If we are already very close to the target room (e.g., Lobby at start), begin narration promptly
     if (currentRoomId === targetRoomId) {
       this.startNarration(targetRoomId, currentPos);
     }
@@ -241,12 +247,10 @@ export class SlowTourController {
     this.currentSpeed = 0;
   }
 
-  // Called every animation frame while tour is active; returns { yaw, pitch } updates
   update(dt, cameraPos, currentYaw, currentPitch, detectedRoomId) {
     if (!this.active) return null;
     const targetRoomId = TOUR_ORDER[this.stepIdx];
 
-    // Trigger narration as soon as visitor steps into the target room
     if (!this.narrationStarted && detectedRoomId === targetRoomId) {
       this.startNarration(targetRoomId, cameraPos);
     }
@@ -258,7 +262,7 @@ export class SlowTourController {
       const dist = Math.hypot(dx, dz);
 
       const isFinalWp = this.currentWpIdx === this.waypoints.length - 1;
-      const stopRadius = isFinalWp ? 0.25 : 0.65;
+      const stopRadius = isFinalWp ? 0.22 : 0.48;
 
       if (dist <= stopRadius) {
         this.currentWpIdx++;
@@ -267,35 +271,31 @@ export class SlowTourController {
           this.startNarration(targetRoomId, cameraPos);
         }
       } else {
-        // Calm, unhurried museum strolling pace (~1.85 m/s max, gentle slow-down on approach)
         const desiredSpeed = isFinalWp
           ? THREE.MathUtils.clamp(dist * 0.85, 0.38, 1.85)
-          : 1.95;
+          : 1.9;
         this.currentSpeed += (desiredSpeed - this.currentSpeed) * Math.min(1, dt * 2.4);
 
         const step = Math.min(dist, this.currentSpeed * dt);
         cameraPos.x += (dx / dist) * step;
         cameraPos.z += (dz / dist) * step;
 
-        // Subtle natural strolling head-bob
         this.walkPhase += dt * this.currentSpeed * 3.1;
         cameraPos.y = 1.65 + Math.sin(this.walkPhase) * 0.02;
 
-        // Gently turn gaze toward walking direction (very smooth, never abrupt)
         const moveYaw = Math.atan2(-dx, -dz);
         const dyaw = shortestAngleDelta(currentYaw, moveYaw);
-        const nextYaw = currentYaw + dyaw * (1 - Math.exp(-2.1 * dt));
+        const nextYaw = currentYaw + dyaw * (1 - Math.exp(-2.2 * dt));
         const nextPitch = currentPitch + (0.02 - currentPitch) * (1 - Math.exp(-2.0 * dt));
         return { yaw: nextYaw, pitch: nextPitch };
       }
     }
 
-    // Arrived: gently settle height & slowly pan toward the room's focal artwork with soft breathing sway
     this.dwellTime += dt;
     this.currentSpeed *= Math.exp(-4 * dt);
     cameraPos.y += (1.65 - cameraPos.y) * (1 - Math.exp(-3 * dt));
 
-    const gentleSway = Math.sin(this.dwellTime * 0.35) * 0.08; // ±4.5° calm museum gaze
+    const gentleSway = Math.sin(this.dwellTime * 0.35) * 0.08;
     const desiredYaw = this.targetLookYaw + gentleSway;
     const dyaw = shortestAngleDelta(currentYaw, desiredYaw);
     const nextYaw = currentYaw + dyaw * (1 - Math.exp(-1.5 * dt));
